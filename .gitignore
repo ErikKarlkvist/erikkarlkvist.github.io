@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Privata referensbilder för garagemodellen
+bilder/
+*.blend1

@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garaget fas för fas</title>
+<meta name="claude:search" content="Checklista för ombyggnaden av ett garage till verkstad med inbyggt kontor, uppdelad i nio faser från golvrivning till punktutsug. Man bockar av uppgifter och ser hur långt varje fas har kommit. De flesta faser har en planskiss i skala som visar vad som händer i rummet. Renoveringsplan, byggchecklista, projektplan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: en smal läskolumn som en arbetsorder. Varje fas är ett blad med skiss till vänster om listan på breda skärmar. */
+:root {
+  --paper: #f1f3f5;
+  --sheet: #ffffff;
+  --ink: #17212b;
+  --muted: #5b6875;
+  --line: #d3d9df;
+  --accent: #1d5f9f;      /* garagets blå väggar */
+  --accent-soft: #dbe8f5;
+  --done: #2c7a56;        /* kontorets gröna */
+  --done-soft: #dcefe5;
+  --warn: #a8620a;
+  --warn-soft: #f8e9cf;
+  --plan-wall: #17212b;
+  --plan-fill: #e6ebf0;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #10161c; --sheet: #18212a; --ink: #e6ecf1; --muted: #97a4b0; --line: #2d3945;
+    --accent: #6fb0ea; --accent-soft: #1c3349; --done: #63c594; --done-soft: #1b3a2c;
+    --warn: #e6a94d; --warn-soft: #3d2f15; --plan-wall: #e6ecf1; --plan-fill: #212c37;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #10161c; --sheet: #18212a; --ink: #e6ecf1; --muted: #97a4b0; --line: #2d3945;
+  --accent: #6fb0ea; --accent-soft: #1c3349; --done: #63c594; --done-soft: #1b3a2c;
+  --warn: #e6a94d; --warn-soft: #3d2f15; --plan-wall: #e6ecf1; --plan-fill: #212c37;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font-body); }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; display: flex; flex-direction: column; gap: 24px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.01em; }
+h2 { font-size: 22px; font-weight: 700; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 65ch; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+header { display: flex; flex-direction: column; gap: 10px; }
+.summary { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.summary-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.summary-top strong { font-family: var(--font-display); font-size: 20px; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--done); transition: width 0.3s; }
+.phase-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.phase-nav a { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; color: inherit; text-decoration: none; font-size: 14px; }
+.phase-nav a:hover, .phase-nav a:focus-visible { border-color: var(--accent); outline: none; }
+.phase-nav .count { color: var(--muted); font-size: 12px; }
+.sync { font-size: 13px; color: var(--muted); }
+
+.phase { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.phase-head { display: flex; gap: 16px; align-items: flex-start; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.phase-no { flex: none; width: 44px; height: 44px; border-radius: 8px; background: var(--accent); color: var(--sheet); font: 800 20px var(--font-display); display: grid; place-items: center; }
+.phase.complete .phase-no { background: var(--done); }
+.phase-head .titles { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.phase-head p { color: var(--muted); font-size: 15px; max-width: 65ch; }
+.phase-count { margin-left: auto; flex: none; font-size: 13px; color: var(--muted); padding-top: 4px; }
+.phase-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px; }
+@media (min-width: 900px) { .phase-body.with-sketch { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); } }
+
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sketch { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 10px; }
+.sketch svg { display: block; width: 100%; min-width: 420px; height: auto; }
+figcaption { font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; border: 1.5px solid var(--accent); background: var(--accent-soft); }
+.legend i.roll { border-style: dashed; border-color: var(--warn); background: var(--warn-soft); }
+.legend i.dot { width: 10px; border-radius: 50%; background: var(--warn); border-color: var(--warn); }
+.legend i.pipe { height: 4px; background: var(--accent); }
+.swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.swatch { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 13px; }
+.swatch b { display: block; height: 56px; }
+.swatch span { display: block; padding: 6px 8px; }
+
+ul.tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+ul.tasks li { border-bottom: 1px solid var(--line); }
+ul.tasks li:last-child { border-bottom: 0; }
+ul.tasks label { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; cursor: pointer; }
+ul.tasks input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--done); cursor: pointer; }
+ul.tasks input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+ul.tasks .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+ul.tasks .note { font-size: 13px; color: var(--muted); }
+ul.tasks li.checked .title { color: var(--muted); text-decoration: line-through; }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); margin-left: 6px; vertical-align: 2px; }
+.pill.pro { background: var(--accent-soft); color: var(--accent); }
+
+/* planskiss */
+.plan .wall { fill: var(--plan-fill); stroke: var(--plan-wall); stroke-width: 0.07; }
+.plan .solid { fill: var(--plan-wall); }
+.plan .opening { stroke: var(--paper); stroke-width: 0.09; }
+.plan .glass { stroke: var(--accent); stroke-width: 0.05; }
+.plan text { font: 0.27px var(--font-body); fill: var(--ink); }
+.plan text.small { font-size: 0.21px; fill: var(--muted); }
+.plan text.strong { font-weight: 600; }
+.plan .hi { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 0.03; }
+.plan .roll { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 0.03; stroke-dasharray: 0.08 0.05; }
+.plan .hatch { fill: url(#hatch); stroke: var(--accent); stroke-width: 0.03; }
+.plan .dim { stroke: var(--muted); stroke-width: 0.02; fill: none; }
+.plan .dash { fill: none; stroke: var(--done); stroke-width: 0.06; stroke-dasharray: 0.14 0.08; }
+.plan .dot { fill: var(--warn); }
+.plan .pipe { fill: none; stroke: var(--accent); stroke-width: 0.09; stroke-linecap: round; stroke-linejoin: round; }
+.plan .ghost { fill: none; stroke: var(--muted); stroke-width: 0.02; stroke-dasharray: 0.06 0.05; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Garaget fas för fas</h1>
+    <p class="lede">Från dagens garage till verkstad med ett varmt, inbyggt kontor. Bocka av efter hand. Skisserna är planritningar sedda uppifrån med porten till vänster, i skala efter måtten 3,85 × 9,60 m.</p>
+  </header>
+
+  <section class="summary" aria-label="Översikt">
+    <div class="summary-top">
+      <strong id="total-text">0 av 0 klara</strong>
+      <span class="sync" id="sync">Bockarna sparas i den här webbläsaren.</span>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="total-bar"></i></div>
+    <nav class="phase-nav" id="phase-nav" aria-label="Faser"></nav>
+  </section>
+
+  <div id="phases" style="display:flex;flex-direction:column;gap:24px"></div>
+</main>
+
+<script>
+// ------------------------------------------------------------------ innehåll
+// Mått i meter. I skisserna är x = avstånd från porten (0–9,60) och y = avstånd från vänsterväggen (0–3,85).
+const ROOM = { len: 9.6, wid: 3.85, concrete: 4.56 };
+
+// Varje uppgift har en fast nyckel (första fältet). Nyckeln styr vad som är avbockat, så den ändras inte när en uppgift byter fas.
+const PHASES = [
+  {
+    id: "riv", title: "Ta upp trägolvet",
+    intro: "Trägolvet tas upp varsamt, eftersom samma golv ska läggas tillbaka i fas 6. När det är borta syns det vad betongen under behöver.",
+    sketch: "floor",
+    caption: "Betongdelen närmast porten är 4,56 m. Resten, 5,04 m eller ungefär 19 m², är trägolv som tas upp och sparas.",
+    tasks: [
+      ["golv-tom", "Töm verkstadsdelen", "Bänk, virke och maskiner flyttas till garagedelen eller ut."],
+      ["golv-riv", "Ta upp trägolvet varsamt och riv underlaget", "Ungefär 3,85 × 5,04 m. Märk upp raderna så att golvet går att lägga tillbaka."],
+      ["golv-bort", "Lagra golvet torrt och plant, kör bort underlaget"],
+      ["golv-kolla", "Kontrollera betongen under", "Sprickor, fukt och hur mycket nivån skiljer mot garagedelen."],
+      ["isolera-ved", "Flytta veden och ta upp dörröppningen i nischen", "Öppningen är låg i dag och behöver höjas till ungefär 2,0 m."],
+      ["golv-uppbyggnad", "Bestäm golvuppbyggnad", "Hur mycket som ska avjämnas för att trägolvet ska hamna i nivå med betongen, och om kontoret ska ha isolering och fuktspärr under.", "beslut"],
+      ["utsug-golvkanal", "Bestäm om bordssågen ska få en utsugskanal i golvet", "Rören går annars i taket. En kanal måste göras före avjämningen.", "beslut"],
+    ],
+  },
+  {
+    id: "el", title: "Dra el",
+    intro: "Rör och dosor sätts medan väggarna ändå ska göras om, så att ingenting behöver målas två gånger.",
+    sketch: "power",
+    caption: "Uttag i bänkhöjd längs vänsterväggen, på pilastrarna, över arbetsskivan i kontoret och ett takuttag över arbetsbänken.",
+    legend: [["dot", "Eluttag"]],
+    tasks: [
+      ["isolera-el", "Dra el till alla uttag", "Även till dammsugaren.", "elektriker"],
+      ["isolera-belysning", "Dra fram el till LED-paneler i taket", null, "elektriker"],
+      ["el-element", "Dra fram el till elementet i kontoret", null, "elektriker"],
+    ],
+  },
+  {
+    id: "avjamna", title: "Avjämna golvet",
+    intro: "Underlaget görs plant, och den bakre delen så mycket lägre att trägolvet sedan hamnar i nivå med betongen. Det är blött och dammigt, så det görs före målningen och innan kontorsväggen ställs på golvet.",
+    tasks: [
+      ["utsug-kanal", "Lägg utsugskanalen i golvet", "Bara om du valde det i fas 1."],
+      ["golv-avjamna", "Avjämna underlaget", "Bakre delen lämnas lägre med trägolvets tjocklek."],
+    ],
+  },
+  {
+    id: "kontor", title: "Bygg och täta kontoret",
+    intro: "Bara kontoret isoleras och värms. Verkstaden och garagedelen förblir kalla.",
+    sketch: "officeShell",
+    caption: "Mellanväggen står ungefär 7,7 m från porten, i linje med den bakre pilastern. Kontoret blir ungefär 3,85 × 1,8 m.",
+    legend: [["", "Nytt"]],
+    tasks: [
+      ["kontor-regla", "Regla och isolera mellanväggen"],
+      ["isolera-vaggar", "Isolera kontorets ytterväggar och tak", "Välj uppbyggnad och tjocklek.", "beslut"],
+      ["kontor-glas", "Bröstning nedtill och glas ovanför"],
+      ["kontor-dorr", "Sätt in en dörr som sluter tätt", "Glasad, längst bort till höger."],
+      ["isolera-fonster", "Täta eller byt kontorsfönstret"],
+      ["isolera-varme", "Sätt in ett element", "Ett litet rum behöver troligen inte mer.", "beslut"],
+      ["dorr-nisch", "Sätt in dörren i nischen"],
+    ],
+  },
+  {
+    id: "mala", title: "Måla väggar och tak",
+    intro: "Den blå putsen byts mot ljusa, släta väggar och vitt tak.",
+    sketch: "paint",
+    caption: "Färgerna i visionen. Kulörerna är förslag och inte valda ur en färgkarta.",
+    tasks: [
+      ["mala-spackla", "Spackla och slipa väggarna"],
+      ["mala-grund", "Grundmåla väggar och tak"],
+      ["mala-tak", "Måla taket vitt"],
+      ["mala-vagg", "Måla väggarna", "Välj kulör.", "beslut"],
+      ["mala-lister", "Sätt taklist", "Vit, runt hela rummet."],
+      ["mala-led", "Montera LED-panelerna"],
+    ],
+  },
+  {
+    id: "golvyta", title: "Lägg tillbaka trägolvet",
+    intro: "Samma golv som togs upp i fas 1 läggs tillbaka sist av byggjobben, så att det slipper färg och byggdamm.",
+    tasks: [
+      ["golv-ytskikt", "Lägg tillbaka trägolvet", "Från 4,56 m och inåt, även i kontoret, med en övergångslist mot betongen."],
+      ["golv-sockel", "Sätt golvsockel", "Vit, runt hela rummet."],
+    ],
+  },
+  {
+    id: "inred", title: "Inred kontoret",
+    intro: "En arbetsskiva längs hela bakväggen ger plats för skrivbordet i mitten och maskinerna i ändarna.",
+    sketch: "office",
+    caption: "Arbetsskivan är 3,85 m lång, med 3D-skrivaren till vänster, skärmen under fönstret och lasern till höger.",
+    legend: [["", "Nytt"]],
+    tasks: [
+      ["kontor-skiva", "Montera arbetsskivan vägg till vägg", "3,85 m lång, under fönstret."],
+      ["kontor-skap", "Hurts och skåp under skivan"],
+      ["kontor-plats", "Ställ i ordning skrivbordsplatsen", "Skärm, dator och stol mitt under fönstret."],
+      ["kontor-skrivare", "Plats för 3D-skrivaren", "Till vänster på skivan."],
+      ["kontor-laser", "Plats för lasern med utsug ut genom väggen", "Till höger på skivan."],
+      ["kontor-hyllor", "Bokhyllor på vänsterväggen"],
+    ],
+  },
+  {
+    id: "forvaring", title: "Förvaring och rullbara bänkar",
+    intro: "Fast förvaring längs väggarna och allt arbete på hjul, så att golvet går att möblera om efter jobbet.",
+    sketch: "storage",
+    caption: "Streckade rutor står på länkhjul och kan rullas undan.",
+    legend: [["", "Fast"], ["roll", "På hjul"]],
+    tasks: [
+      ["forvaring-lager", "Lagerhyllor med backar i garagedelen", "Hög hylla längs vänsterväggen och en låg under fönstret."],
+      ["forvaring-ved", "Vedförvaring längst ned i lagerhyllan", "De två nedersta planen, öppet framåt och med luft mot väggen så att veden håller sig torr."],
+      ["forvaring-farg", "Högskåp för färg och kemikalier"],
+      ["forvaring-virke", "Virkesställ på högerväggen", "Nedersta armen ca 1,35 m upp så att hela skivor (1220 × 2440) står på högkant under. Högtryckstvätten och träfräsen står framför skivorna."],
+      ["forvaring-redskap", "Redskapsskena för trädgårdsredskapen"],
+      ["forvaring-hogskap", "Högskåp längs högerväggen i verkstaden"],
+      ["forvaring-verktygsvagg", "Verktygsvägg på vänsterväggen"],
+      ["forvaring-bank", "Bygg den rullbara arbetsbänken"],
+      ["forvaring-sag", "Vagn till bordssågen", "Samma höjd som arbetsbänken, så att den fungerar som avlastning."],
+      ["forvaring-vagnar", "Vagnar till kapsåg och hyvel"],
+      ["forvaring-verktygsvagn", "Verktygsvagn med lådor"],
+      ["forvaring-skivvagn", "Skivställ under virkesstället", "Två reglar på golvet som skivorna står på, lutade mot väggen."],
+    ],
+  },
+  {
+    id: "utsug", title: "Punktutsug till dammsugaren",
+    intro: "Dammsugaren får en fast plats med cyklon, och rör i taket tar suget dit maskinerna står.",
+    sketch: "ducts",
+    caption: "Stamrör längs högerväggen med tre grenar. Varje uttag får ett spjäll.",
+    legend: [["pipe", "Rör"], ["dot", "Uttag med spjäll"]],
+    tasks: [
+      ["utsug-cyklon", "Ställ dammsugaren med cyklon i hörnet"],
+      ["utsug-stam", "Montera stamröret i taket längs högerväggen"],
+      ["utsug-grenar", "Dra grenar till bordssågen, arbetsbänken och vänsterväggen"],
+      ["utsug-spjall", "Sätt spjäll vid varje uttag"],
+      ["utsug-slangar", "Koppla slangar till maskinerna"],
+      ["utsug-start", "Välj hur dammsugaren ska startas", "Till exempel automatisk start när en maskin går.", "beslut"],
+    ],
+  },
+];
+
+// ------------------------------------------------------------------ planskisser
+const r = (cls, x0, x1, y0, y1) => `<rect class="${cls}" x="${x0}" y="${y0}" width="${(x1 - x0).toFixed(3)}" height="${(y1 - y0).toFixed(3)}"/>`;
+const t = (x, y, s, cls = "", anchor = "middle") => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`;
+const dot = (x, y) => `<circle class="dot" cx="${x}" cy="${y}" r="0.075"/>`;
+
+function basePlan(opts = {}) {
+  const { len, wid } = ROOM;
+  const nicheDoor = opts.nicheDoor;
+  return [
+    r("wall", 0, len, 0, wid),
+    // pilastrar på högerväggen
+    r("solid", 0.96, 1.65, wid - 0.27, wid), r("solid", 4.98, 5.34, wid - 0.27, wid), r("solid", 7.74, 8.1, wid - 0.27, wid),
+    // garageport
+    `<line class="opening" x1="0" x2="0" y1="0.45" y2="3.05"/><line class="dim" x1="-0.06" x2="-0.06" y1="0.45" y2="3.05" style="stroke-width:0.05"/>`,
+    // fönster: två i vänsterväggen, ett i bakväggen
+    `<line class="opening" x1="2.45" x2="3.63" y1="0" y2="0"/><line class="glass" x1="2.45" x2="3.63" y1="0" y2="0"/>`,
+    `<line class="opening" x1="4.83" x2="6.01" y1="0" y2="0"/><line class="glass" x1="4.83" x2="6.01" y1="0" y2="0"/>`,
+    `<line class="opening" x1="${len}" x2="${len}" y1="1.35" y2="2.65"/><line class="glass" x1="${len}" x2="${len}" y1="1.35" y2="2.65"/>`,
+    // nisch: ved i dag, dörr i visionen
+    nicheDoor
+      ? `<line class="opening" x1="0.12" x2="0.92" y1="${wid}" y2="${wid}"/><path class="hi" d="M0.12 ${wid} L0.12 ${wid - 0.8} A0.8 0.8 0 0 1 0.92 ${wid} Z"/>`
+      : r("ghost", 0.12, 0.92, wid, wid + 0.3),
+    t(-0.22, 1.75, "Port", "small", "middle").replace("<text", '<text transform="rotate(-90 -0.22 1.75)"'),
+  ].join("");
+}
+
+const SKETCHES = {
+  floor() {
+    const { len, wid, concrete } = ROOM;
+    return basePlan() + [
+      r("hatch", concrete, len, 0.035, wid - 0.035),
+      `<line class="dim" x1="${concrete}" x2="${concrete}" y1="-0.25" y2="${wid}" stroke-dasharray="0.08 0.06"/>`,
+      t(concrete / 2, 1.85, "Betong, behålls", "strong"), t(concrete / 2, 2.15, "avjämnas mot resten", "small"),
+      t((concrete + len) / 2, 1.85, "Trägolv tas upp", "strong"), t((concrete + len) / 2, 2.15, "ca 19 m²", "small"),
+      `<line class="dim" x1="0" x2="${concrete}" y1="-0.22" y2="-0.22"/><line class="dim" x1="${concrete}" x2="${len}" y1="-0.22" y2="-0.22"/>`,
+      t(concrete / 2, -0.3, "4,56 m", "small"), t((concrete + len) / 2, -0.3, "5,04 m", "small"),
+      t(0.52, wid + 0.22, "ved", "small"),
+    ].join("");
+  },
+  power() {
+    const { len, wid } = ROOM;
+    const left = [0.55, 3.68, 4.66, 6.12, 7.4, 8.2], right = [[1.06, 0.3], [4.77, 0.08], [5.16, 0.3]], back = [0.7, 1.25, 2.9, 3.3];
+    return basePlan() + [
+      r("ghost", 7.72, 7.8, 0, 2.6),
+      ...left.map((x) => dot(x, 0.22)), ...right.map(([x, off]) => dot(x, wid - 0.14 - off)), ...back.map((y) => dot(len - 0.22, y)),
+      dot(6.4, 1.4), t(6.4, 1.75, "Takuttag", "small"),
+      t(5.4, 0.62, "Bänkhöjd längs vänsterväggen", "small"), t(4.77, wid - 0.5, "Dammsugare", "small"),
+      t(len - 0.45, 2.05, "Arbetsskiva", "small", "end"), t(1.7, wid - 0.62, "Pilaster", "small"),
+    ].join("");
+  },
+  officeShell() {
+    const { len, wid } = ROOM;
+    return basePlan({ nicheDoor: true }) + [
+      r("hi", 7.72, 7.8, 0, 2.6), r("hi", 7.72, 7.8, 3.5, wid - 0.27),
+      `<path class="hi" d="M7.8 3.45 L8.6 3.45 A0.8 0.8 0 0 0 7.8 2.65 Z" style="fill:none"/>`,
+      `<rect class="dash" x="7.93" y="0.12" width="${(len - 0.12 - 7.93).toFixed(2)}" height="${(wid - 0.24).toFixed(2)}"/>`,
+      r("hi", 8.0, 8.08, 0.6, 1.6),
+      t(8.75, 1.75, "Isoleras", "strong"), t(8.75, 2.08, "och värms", "small"), t(8.25, 0.45, "Element", "small", "start"),
+      t(7.62, 1.3, "Isolerad, glasad mellanvägg", "small", "end"), t(7.62, 3.1, "Tät dörr", "small", "end"),
+      t(3.8, 2.0, "Verkstad och garage, kallt", "small"), t(0.52, wid - 1.0, "Ny dörr", "small"),
+      `<line class="dim" x1="7.76" x2="${len}" y1="-0.22" y2="-0.22"/>`, t((7.76 + len) / 2, -0.3, "ca 1,8 m", "small"),
+    ].join("");
+  },
+  office() {
+    const { len, wid } = ROOM;
+    return basePlan({ nicheDoor: true }) + [
+      r("hi", 7.72, 7.8, 0, 2.6), r("hi", 7.72, 7.8, 3.5, wid - 0.27),
+      `<path class="hi" d="M7.8 3.45 L8.6 3.45 A0.8 0.8 0 0 0 7.8 2.65 Z" style="fill:none"/>`,
+      r("hi", 8.82, len - 0.03, 0.03, wid - 0.03),
+      r("solid", 9.05, 9.47, 0.08, 0.5), r("solid", 9.3, 9.36, 1.58, 2.42), r("solid", 9.0, 9.5, 3.08, 3.76),
+      `<circle class="ghost" cx="8.4" cy="2.0" r="0.24"/>`,
+      r("hi", 7.95, 8.75, 0.03, 0.26),
+      t(8.3, 0.62, "Hyllor", "small"), t(8.72, 0.34, "3D-skrivare", "small", "end"), t(8.72, 2.03, "Skärm", "small", "end"),
+      t(8.72, 3.3, "Laser", "small", "end"), t(7.62, 1.3, "Glasad mellanvägg", "small", "end"), t(7.62, 3.1, "Dörr", "small", "end"),
+      `<line class="dim" x1="7.76" x2="${len}" y1="-0.22" y2="-0.22"/>`, t((7.76 + len) / 2, -0.3, "ca 1,8 m", "small"),
+      t(4.0, 2.0, "Verkstad och garage", "small"),
+    ].join("");
+  },
+  storage() {
+    const { wid } = ROOM;
+    return basePlan({ nicheDoor: true }) + [
+      r("ghost", 7.72, 7.8, 0, 2.6), r("ghost", 8.82, 9.57, 0.03, wid - 0.03),
+      // fast förvaring
+      r("hi", 0.98, 2.4, 0.03, 0.5), r("hi", 2.5, 3.62, 0.03, 0.45), r("hi", 3.72, 4.5, 0.03, 0.47),
+      r("hi", 1.7, 4.5, wid - 0.45, wid - 0.03), r("hi", 5.37, 7.71, wid - 0.5, wid - 0.03), r("hi", 6.25, 7.66, 0.03, 0.09),
+      // på hjul
+      r("roll", 4.75, 5.95, 0.05, 0.65), r("roll", 6.2, 7.0, 0.12, 0.62), r("roll", 7.06, 7.66, 0.12, 0.62),
+      r("roll", 4.85, 5.5, 1.55, 2.3), r("roll", 5.6, 7.05, 1.55, 2.3), r("roll", 2.5, 3.3, wid - 0.76, wid - 0.22),
+      t(1.69, 0.75, "Hyllor med backar", "small"), t(3.06, 0.7, "Låg hylla", "small"), t(4.11, 0.72, "Färg", "small"),
+      t(4.0, wid - 0.58, "Virke, skivor under", "small"), t(1.97, wid - 0.7, "Högtryck", "small"), t(2.9, wid - 0.88, "Fräs", "small"), t(6.54, wid - 0.62, "Högskåp", "small"),
+      t(5.35, 0.9, "Kapsåg", "small"), t(6.6, 0.88, "Verktyg", "small"), t(7.36, 0.88, "Hyvel", "small"),
+      t(5.17, 1.98, "Såg", "small"), t(6.32, 1.98, "Arbetsbänk", "small"),
+      t(8.75, 2.0, "Kontor", "small").replace("<text", '<text transform="rotate(-90 8.75 2.0)"'),
+    ].join("");
+  },
+  ducts() {
+    const { len, wid } = ROOM;
+    return basePlan({ nicheDoor: true }) + [
+      r("ghost", 7.72, 7.8, 0, 2.6), r("ghost", 4.85, 5.5, 1.55, 2.3), r("ghost", 5.6, 7.05, 1.55, 2.3), r("ghost", 5.37, 7.71, wid - 0.5, wid - 0.03),
+      r("hi", 4.6, 4.95, wid - 0.52, wid - 0.05),
+      `<path class="pipe" d="M4.77 3.52 L7.6 3.52 M5.2 3.52 L5.2 1.92 M6.14 3.52 L6.14 0.1"/>`,
+      `<path class="pipe" d="M9.52 3.55 L${len + 0.12} 3.55" style="stroke-width:0.06"/>`,
+      dot(5.2, 1.92), dot(6.14, 1.92), dot(6.14, 0.1),
+      t(4.5, wid - 0.25, "Dammsugare och cyklon", "small", "end"), t(5.05, 1.5, "Bordssåg", "small", "end"), t(6.3, 1.5, "Arbetsbänk", "small", "start"),
+      t(6.3, 0.42, "Vänstervägg", "small", "start"), t(9.4, 3.3, "Laserutsug", "small", "end"), t(7.0, 3.3, "Stamrör i taket", "small"),
+    ].join("");
+  },
+};
+
+function sketchSvg(kind) {
+  return `<svg class="plan" viewBox="-0.45 -0.5 10.35 4.85" role="img" aria-label="Planskiss av garaget">
+    <defs><pattern id="hatch" width="0.18" height="0.18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="0.18" stroke="var(--accent)" stroke-width="0.05" opacity="0.45"/></pattern></defs>
+    ${SKETCHES[kind]()}</svg>`;
+}
+
+const SWATCHES = [["#ccc9bd", "Väggar, ljus"], ["#e6e6e0", "Tak, vitt"], ["#f4f4f2", "Lister, vita"], ["#123028", "Kontorets bröstning"], ["#99703d", "Ek"], ["#d1b380", "Björkplywood"]];
+
+// ------------------------------------------------------------------ tillstånd
+const STORE_KEY = "garaget-checklista-v1";
+const state = {};
+try { Object.assign(state, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch (e) { /* ingen lagring: fungerar ändå */ }
+let db = null;
+
+function saveLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignorera */ } }
+
+function setDone(key, done) {
+  state[key] = done;
+  saveLocal();
+  refresh();
+  if (db) db.doc("checks/" + key).set({ id: key, done }).catch(() => { document.getElementById("sync").textContent = "Kunde inte spara den senaste bocken. Försök igen."; });
+}
+
+// ------------------------------------------------------------------ rendering
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const phasesEl = document.getElementById("phases"), navEl = document.getElementById("phase-nav");
+const PILLS = { beslut: ["Beslut", "pill"], elektriker: ["Elektriker", "pill pro"] };
+
+PHASES.forEach((phase, i) => {
+  const section = el("section", "phase"); section.id = "fas-" + (i + 1);
+  const head = el("div", "phase-head");
+  head.append(el("div", "phase-no", String(i + 1)));
+  const titles = el("div", "titles"); titles.append(el("h2", null, phase.title), el("p", null, phase.intro));
+  const count = el("span", "phase-count mono"); count.id = "count-" + phase.id;
+  head.append(titles, count);
+
+  const body = el("div", phase.sketch ? "phase-body with-sketch" : "phase-body");
+  const list = el("ul", "tasks");
+  phase.tasks.forEach(([id, title, note, tag]) => {
+    const key = id;
+    const li = el("li"); li.dataset.key = key;
+    const label = el("label");
+    const box = el("input"); box.type = "checkbox"; box.id = "task-" + key;
+    box.addEventListener("change", () => setDone(key, box.checked));
+    const text = el("span", "text"), line = el("span", "title", title);
+    if (tag) { const [name, cls] = PILLS[tag]; line.append(el("span", cls, name)); }
+    text.append(line); if (note) text.append(el("span", "note", note));
+    label.append(box, text); li.append(label); list.append(li);
+  });
+
+  const fig = el("figure");
+  if (!phase.sketch) {
+    fig.hidden = true;
+  } else if (phase.sketch === "paint") {
+    const sw = el("div", "swatches");
+    SWATCHES.forEach(([color, name]) => { const s = el("div", "swatch"); const b = el("b"); b.style.background = color; s.append(b, el("span", null, name)); sw.append(s); });
+    fig.append(sw);
+  } else {
+    const box = el("div", "sketch"); box.innerHTML = sketchSvg(phase.sketch); fig.append(box);
+    if (phase.legend) {
+      const lg = el("div", "legend");
+      phase.legend.forEach(([cls, name]) => { const s = el("span"); s.append(el("i", cls), document.createTextNode(name)); lg.append(s); });
+      fig.append(lg);
+    }
+  }
+  if (phase.caption) fig.append(el("figcaption", null, phase.caption));
+  body.append(list, fig);
+  section.append(head, body); phasesEl.append(section);
+
+  const link = el("a"); link.href = "#fas-" + (i + 1);
+  link.append(el("span", null, `${i + 1}. ${phase.title}`));
+  const bar = el("div", "bar"); const fill = el("i"); fill.id = "bar-" + phase.id; bar.append(fill);
+  const c = el("span", "count mono"); c.id = "nav-" + phase.id;
+  link.append(bar, c); navEl.append(link);
+});
+
+function refresh() {
+  let total = 0, done = 0;
+  PHASES.forEach((phase, i) => {
+    let d = 0;
+    phase.tasks.forEach(([id]) => {
+      const key = id, on = !!state[key];
+      const box = document.getElementById("task-" + key);
+      if (box.checked !== on) box.checked = on;
+      box.closest("li").classList.toggle("checked", on);
+      if (on) d++;
+    });
+    const n = phase.tasks.length; total += n; done += d;
+    document.getElementById("count-" + phase.id).textContent = `${d}/${n}`;
+    document.getElementById("nav-" + phase.id).textContent = `${d} av ${n}`;
+    document.getElementById("bar-" + phase.id).style.width = (100 * d / n) + "%";
+    document.getElementById("fas-" + (i + 1)).classList.toggle("complete", d === n);
+  });
+  document.getElementById("total-text").textContent = `${done} av ${total} klara`;
+  document.getElementById("total-bar").style.width = (100 * done / total) + "%";
+}
+refresh();
+
+// ------------------------------------------------------------------ delad lagring när sidan har en databas
+if (window.claude && typeof window.claude.use === "function") {
+  window.claude.use("db").then((d) => {
+    if (!d) return;
+    db = d;
+    d.collection("checks").onSnapshot((snap) => {
+      snap.docs.forEach((doc) => { const v = doc.data(); if (v && typeof v.id === "string") state[v.id] = !!v.done; });
+      saveLocal(); refresh();
+      document.getElementById("sync").textContent = "Bockarna sparas och följer med mellan enheter.";
+    }, () => { /* utan databas gäller den lokala lagringen */ });
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>

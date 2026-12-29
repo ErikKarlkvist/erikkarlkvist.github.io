@@ -13,6 +13,7 @@ export default defineConfig({
         brollop: fileURLToPath(new URL('./brollop/index.html', import.meta.url)),
         otmSunApp: fileURLToPath(new URL('./otm-sun-app/index.html', import.meta.url)),
         otmSunAppDeck: fileURLToPath(new URL('./otm-sun-app/deck/index.html', import.meta.url)),
+        garage: fileURLToPath(new URL('./garage/index.html', import.meta.url)),
       },
     },
   },

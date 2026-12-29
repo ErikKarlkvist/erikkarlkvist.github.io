@@ -25,5 +25,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "brollop/src", "otm-sun-app/src"]
+  "include": ["src", "brollop/src", "otm-sun-app/src", "garage/src"]
 }
